@@ -113,13 +113,16 @@ public class PayFX implements ClientModInitializer {
         if (alpha < 8) return;
         int a24 = alpha << 24;
         Random r = new Random(start);
-        if (tier >= 3) ctx.fill(0, 0, w, h, (alpha / 3) << 24 | 0x0A0020);
+        // sky tint per tier: space, gold, red, green storm, night, void, matrix, deep blue, orange
+        int[] sky = {0, 0, 0, 0x0A0030, 0x3A2500, 0x220000, 0x0F3328, 0x000814, 0x000000, 0x003311, 0x001144, 0x441500, 0x000000};
+        int[] dark = {0, 0, 0, 110, 70, 80, 120, 150, 190, 90, 130, 80, 100};
+        ctx.fill(0, 0, w, h, (alpha * dark[tier] / 255) << 24 | sky[tier]);
 
         if (tier == 2 && t < boom) { effect(ctx, r, tier, t, a24); return; }
         effect(ctx, r, tier, t, a24);
 
         items(ctx, r, tier, t);
-        if (t >= boom) hype(ctx, now.amount, t, a24);
+        if (t >= boom && (tier == 1 || tier == 12)) hype(ctx, now.amount, t, a24);
         float count = Math.max(0, Math.min(1, (t - boom) / 1.5f));
         double shown = count >= 1 ? now.amount : Math.floor(now.amount * count / 1e6) * 1e6;
         int ding = (int) (count * 12);
@@ -133,7 +136,7 @@ public class PayFX implements ClientModInitializer {
         var font = Minecraft.getInstance().font;
         ctx.pose().pushMatrix();
         float shake = Math.max(0, 1 - Math.abs(t - boom) * 1.5f) * (2 + tier);
-        ctx.pose().translate(cx + (float) Math.sin(t * 90) * shake, h * (tier == 4 ? 0.17f : 0.25f) + (float) Math.cos(t * 70) * shake);
+        ctx.pose().translate(cx + (float) Math.sin(t * 90) * shake, h * new float[] {0, 0.25f, 0.25f, 0.82f, 0.14f, 0.3f, 0.12f, 0.5f, 0.85f, 0.5f, 0.5f, 0.15f, 0.22f}[tier] + (float) Math.cos(t * 70) * shake);
         float s = (2 + tier * 0.14f) * (1 + (float) Math.sin(t * 6) * 0.05f);
         // now.name is whoever actually paid you
         String rest = tier == 3 ? " paid $" + money(shown) + " and created a new universe"
@@ -293,9 +296,7 @@ public class PayFX implements ClientModInitializer {
             }
             case 6 -> orbit(ctx, r, t * 4, 55, 1, Items.GRASS_BLOCK, Items.DIRT, Items.OAK_LOG);
             case 7 -> rain(ctx, r, t, 25, 350, Items.TRIDENT);
-            case 8 -> fountain(ctx, r, t, 60, Items.NETHER_STAR, Items.DIAMOND);
             case 9 -> rain(ctx, r, t, 90, 90, Items.EMERALD, Items.GOLD_INGOT, Items.DIAMOND, Items.EMERALD_BLOCK);
-            case 10 -> orbit(ctx, r, t, 36, 2, Items.ENDER_EYE, Items.ENDER_PEARL);
             case 11 -> fountain(ctx, r, t - 1, 70, Items.GOLD_BLOCK, Items.BLAZE_POWDER);
             case 12 -> {
                 if (t > 2.5f) fountain(ctx, r, t - 2.5f, 80, Items.TNT, Items.DIAMOND_BLOCK, Items.EMERALD_BLOCK, Items.GOLD_BLOCK);
